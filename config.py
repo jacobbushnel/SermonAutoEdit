@@ -43,7 +43,7 @@ WHISPER_PROMPT = None
 # (in the transcript) following the cue.
 START_CUE_PHRASE = "The Gospel of Christ"
 SONG_GAP_SECONDS = 5.0
-SONG_MAX_SECONDS = 90.0     # give up looking for the end of the song after this
+SONG_MAX_SECONDS = 45.0     # give up looking for the end of the song after this
 START_CUE_THRESHOLD = 0.9   # stricter than MATCH_THRESHOLD: short phrase, easy to false-match
 REFINE_WINDOW_SECONDS = 45   # how far past the anchor to re-listen for the first spoken word
 
@@ -54,3 +54,9 @@ PUBLISH = True              # upload each finished sermon automatically
 PUBLISH_LIVE = False
 ENCODE_POLL_SECONDS = 20
 ENCODE_TIMEOUT_SECONDS = 1200   # then leave it as a draft
+
+# --- Episode title / description (metadata.py) ---
+# Fields come from sermon_info.txt: preacher, text, day, (description)
+TITLE_TEMPLATE = "{preacher} on {text} - {day}"
+DESCRIPTION_TEMPLATE = "{preacher} preaching on {text_long}."   # text_long: "Numbers chapter 16 & 17"
+INFO_MAX_AGE_DAYS = 8       # older info file is assumed to be last week's

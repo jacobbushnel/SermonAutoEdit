@@ -12,6 +12,7 @@ from pathlib import Path
 import audio
 import config
 import detect
+import metadata
 import publish
 
 log = logging.getLogger("sermon")
@@ -65,8 +66,12 @@ def process(p: Path) -> None:
 
     if config.PUBLISH:
         try:
-            res = publish.publish(final)
-            log.info("uploaded to Buzzsprout: %s", res)
+            info = metadata.load()
+            title, desc = info if info else (None, "")
+            res = publish.publish(final, title, desc)
+            log.info("uploaded to Buzzsprout: %s (title: %s)", res, title or final.stem)
+            if info:
+                metadata.mark_used()
         except RuntimeError as e:
             log.error("UPLOAD FAILED for %s: %s (file is in %s; retry: python3 publish.py)",
                       final.name, e, config.OUTPUT_DIR)

@@ -103,10 +103,12 @@ def song_end_after(words: list[dict], t: float) -> float | None:
 def bounds_from_words(words: list[dict], duration: float,
                       refine=None) -> tuple[float, float]:
     # Song-end candidates, from two kinds of anchor (sung text is unreliable):
-    #  1. the sung "Praise and honor..." itself -> song ends at its last word
+    #  1. the "Praise and honor..." response itself, when Whisper catches it
+    #     (usually when it is SPOKEN) -> the response ends at its last word.
+    #     Re-listening starts after that word, so we never land on "Praise".
     #  2. the pastor's spoken cue "The Gospel of Christ" -> song ends at the
     #     first word after a silence in the transcript (Whisper drops singing)
-    cands = [(a, b + config.START_PAD, a) for a, b, _ in find_phrase(words, config.START_PHRASE)]
+    cands = [(a, b + config.START_PAD, b) for a, b, _ in find_phrase(words, config.START_PHRASE)]
     for a, b, _ in find_phrase(words, config.START_CUE_PHRASE, config.START_CUE_THRESHOLD):
         nxt = song_end_after(words, b)
         if nxt is not None:
