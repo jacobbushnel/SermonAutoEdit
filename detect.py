@@ -100,6 +100,40 @@ def song_end_after(words: list[dict], t: float) -> float | None:
     return None
 
 
+_HALLUCINATIONS = {"thank", "you", "thanks", "bye"}   # words Whisper invents over music
+
+
+def real_words(words: list[dict]) -> list[dict]:
+    """Drop Whisper's filler over music: isolated 'Thank you.' clusters that sit
+    in long stretches with no other speech."""
+    clusters, cur = [], []
+    for w in words:
+        if cur and w["start"] - cur[-1]["end"] > 3.0:
+            clusters.append(cur)
+            cur = []
+        cur.append(w)
+    if cur:
+        clusters.append(cur)
+    keep = []
+    for c in clusters:
+        toks = [t for w in c for t in _norm(w["word"])]
+        if toks and set(toks) <= _HALLUCINATIONS:
+            continue
+        keep.extend(c)
+    return keep
+
+
+def last_music_block_end(words: list[dict], before: float) -> float | None:
+    """Start of the first real word after the LAST stretch of >= MUSIC_BLOCK_SECONDS
+    with no real speech, before time `before` (a hymn/song ahead of the sermon)."""
+    rw = [w for w in real_words(words) if w["end"] <= before]
+    best = None
+    for a, b in zip(rw, rw[1:]):
+        if b["start"] - a["end"] >= config.MUSIC_BLOCK_SECONDS:
+            best = b["start"]
+    return best
+
+
 def bounds_from_words(words: list[dict], duration: float,
                       refine=None) -> tuple[float, float]:
     # Song-end candidates, from two kinds of anchor (sung text is unreliable):
@@ -113,26 +147,34 @@ def bounds_from_words(words: list[dict], duration: float,
         nxt = song_end_after(words, b)
         if nxt is not None:
             cands.append((a, nxt, b))
-    if not cands:
-        raise RuntimeError("no start anchor found (sung response or spoken cue)")
     cands.sort()
-    first_anchor = cands[0][0]
-    # END: first offering line after the first start anchor.
-    ends = find_phrase(words, config.END_PHRASE, after=first_anchor)
+    # END: first offering line after the first start anchor (or anywhere if none).
+    ends = find_phrase(words, config.END_PHRASE, after=cands[0][0] if cands else 0.0)
     if not ends:
         raise RuntimeError(f"end phrase not found: {config.END_PHRASE!r}")
     end = ends[0][0] - config.END_PAD            # cut just before it is spoken
-    # START: song ends of the last anchor before the end phrase (the response
-    # may repeat, so take the last).
+
+    start = None
     ok = [c for c in cands if c[1] < end]
-    start = ok[-1][1]
-    if refine is not None:
-        # The full-file transcript can attach the song's last words to speech.
-        # Re-listen to a short window after the anchor, with VAD, and use the
-        # first word actually spoken.
-        t = refine(ok[-1][2], min(end, ok[-1][2] + config.REFINE_WINDOW_SECONDS))
-        if t is not None and t < end:
-            start = t - config.START_PAD
+    if ok:
+        # Last anchor before the end (the response may repeat).
+        start = ok[-1][1]
+        if refine is not None:
+            # The full-file transcript can attach the song's last words to speech.
+            # Re-listen after the anchor, with VAD, for the first spoken word.
+            t = refine(ok[-1][2], min(end, ok[-1][2] + config.REFINE_WINDOW_SECONDS))
+            if t is not None and t < end:
+                start = t - config.START_PAD
+        if end - start > config.MAX_SERMON_SECONDS:
+            # Probably matched the pastor ANNOUNCING the liturgy ("I will not be
+            # singing the Gospel of Christ...") rather than the response itself.
+            start = None
+    if start is None:
+        # Fallback: the sermon follows the last long hymn/music block.
+        m = last_music_block_end(words, end)
+        if m is None:
+            raise RuntimeError("no start anchor found (response, cue, or music block)")
+        start = m - config.START_PAD
     if not (0 <= start < end <= duration + 1) or end - start < config.MIN_SERMON_SECONDS:
         raise RuntimeError(f"implausible bounds {start:.1f}-{end:.1f}s")
     return start, min(end, duration)

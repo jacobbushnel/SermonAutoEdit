@@ -60,3 +60,5 @@ ENCODE_TIMEOUT_SECONDS = 1200   # then leave it as a draft
 TITLE_TEMPLATE = "{preacher} on {text} - {day}"
 DESCRIPTION_TEMPLATE = "{preacher} preaching on {text_long}."   # text_long: "Numbers chapter 16 & 17"
 INFO_MAX_AGE_DAYS = 8       # older info file is assumed to be last week's
+MAX_SERMON_SECONDS = 3000     # anything longer is assumed to be a mis-detected start
+MUSIC_BLOCK_SECONDS = 90      # a gap this long with no real speech = a hymn/song
