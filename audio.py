@@ -34,7 +34,7 @@ def _filters(src: Path, start: float, end: float) -> list[str]:
         base = ",".join(chain + [f"loudnorm=I={config.TARGET_LUFS}:TP=-1.5:LRA=11"])
         probe = subprocess.run(
             ["ffmpeg", "-hide_banner", "-ss", f"{start}", "-to", f"{end}", "-i", str(src),
-             "-af", base + ":print_format=json", "-f", "null", "-"],
+             "-ac", str(config.CHANNELS), "-af", base + ":print_format=json", "-f", "null", "-"],
             capture_output=True, text=True, check=True).stderr
         i = probe.rindex("{")
         m = json.loads(probe[i:probe.index("}", i) + 1])

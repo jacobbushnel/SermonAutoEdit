@@ -50,7 +50,7 @@ Speed: runs on CPU (`int8`) by default. A ~2-hour service takes roughly 15–30 
 
 The code was written on macOS. Verify each of these and fix with small, minimal edits (show the human the diff):
 
-1. **Text encoding.** Windows defaults to cp1252. Every `open()`, `Path.read_text()`, `Path.write_text()` and `json.dump/load` of text must pass `encoding="utf-8"` (transcripts `*.words.json`, `sermon_info.txt`, `published.json`, `.env`). Search with: `Select-String -Path *.py -Pattern "open\(|read_text|write_text"`. Also set `$env:PYTHONUTF8=1` when running (or add `-X utf8`).
+1. **Text encoding.** Windows defaults to cp1252. The repo's text reads/writes already pass `encoding="utf-8"`; re-check with `Select-String -Path *.py -Pattern "read_text|write_text"` that none were missed, and keep `$env:PYTHONUTF8=1` set when running (or add `-X utf8`).
 2. **Error text** in `audio.py` says `brew install ffmpeg`; change to `winget install Gyan.FFmpeg`.
 3. **Temp-file cleanup.** `aup3.py` / `run_aup3.py` use `TemporaryDirectory()`. On Windows, deleting fails if a handle is still open. Confirm files are closed before the directory exits (they use `with open`, so likely fine). If cleanup errors appear, use `TemporaryDirectory(ignore_cleanup_errors=True)`.
 4. **Atomic rename.** Code already uses `os.replace` / `Path.replace` (works on Windows even if the target exists). Don't change it to `rename`.

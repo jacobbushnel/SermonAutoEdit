@@ -67,8 +67,8 @@ def process(p: Path) -> None:
     if config.PUBLISH:
         try:
             info = metadata.load()
-            title, desc = info if info else (None, "")
-            res = publish.publish(final, title, desc)
+            title, desc, when = info if info else (None, "", None)
+            res = publish.publish(final, title, desc, when)
             log.info("uploaded to Buzzsprout: %s (title: %s)", res, title or final.stem)
             if info:
                 metadata.mark_used()

@@ -57,6 +57,7 @@ ENCODE_TIMEOUT_SECONDS = 1200   # then leave it as a draft
 
 # --- Episode title / description (metadata.py) ---
 # Fields come from sermon_info.txt: preacher, text, day, (description)
+ARTIST = "HTRC"             # shown as the episode author (Buzzsprout defaults to the account holder's name)
 TITLE_TEMPLATE = "{preacher} on {text} - {day}"
 DESCRIPTION_TEMPLATE = "{preacher} preaching on {text_long}."   # text_long: "Numbers chapter 16 & 17"
 INFO_MAX_AGE_DAYS = 8       # older info file is assumed to be last week's

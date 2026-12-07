@@ -11,7 +11,6 @@ to this script:
 Manual / retry use:  python3 publish.py "path/to/sermon.m4a" ["Episode title"]
 """
 import json
-import mimetypes
 import os
 import sys
 import time
@@ -31,7 +30,7 @@ def _load_env() -> dict:
     env = dict(os.environ)
     f = Path(__file__).resolve().parent / ".env"
     if f.exists():
-        for line in f.read_text().splitlines():
+        for line in f.read_text(encoding="utf-8").splitlines():
             if "=" in line and not line.strip().startswith("#"):
                 k, v = line.split("=", 1)
                 env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
@@ -61,32 +60,36 @@ def _call(method, url, token=None, body=None, raw=None, headers=None):
         return {}
 
 
-def publish(path: Path, title: str | None = None, description: str = "") -> dict:
+def publish(path: Path, title: str | None = None, description: str = "",
+            published_at: str | None = None) -> dict:
     env = _load_env()
     token, pid = env.get("BUZZSPROUT_API_TOKEN"), env.get("BUZZSPROUT_PODCAST_ID")
     if not token or not pid:
         raise RuntimeError("set BUZZSPROUT_API_TOKEN and BUZZSPROUT_PODCAST_ID "
                            "(env vars or .env file)")
     base = env.get("BUZZSPROUT_BASE", "https://www.buzzsprout.com")
-    ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else {}
+    ledger = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
     entry = ledger.get(path.name, {})
     if entry.get("done"):
         raise RuntimeError(f"{path.name} was already uploaded (episode {entry['id']})")
 
     def save(**kw):
         ledger[path.name] = {**ledger.get(path.name, {}), **kw}
-        LEDGER.write_text(json.dumps(ledger, indent=2))
+        LEDGER.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
 
     title = title or path.stem
     if entry.get("id"):          # earlier attempt failed midway: reuse its draft
         eid = entry["id"]
     else:
-        ep = _call("POST", f"{base}/api/{pid}/episodes", token,
-                   {"title": title, "description": description, "private": True})
+        body = {"title": title, "description": description, "private": True,
+                "artist": config.ARTIST}
+        if published_at:     # only sent when sermon_info.txt has a date: line
+            body["published_at"] = published_at
+        ep = _call("POST", f"{base}/api/{pid}/episodes", token, body)
         eid = ep["id"]
         save(id=eid, done=False)  # remember it before anything can fail
     data = path.read_bytes()
-    mime = MIME.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "audio/mpeg"
+    mime = MIME.get(path.suffix.lower(), "audio/mpeg")
     up = _call("POST", f"{base}/api/{pid}/episodes/{eid}/uploads", token,
                {"filename": path.name, "type": mime, "byte_size": len(data)})["upload"]
     uid = urllib.parse.quote(str(up["id"]), safe="")
@@ -119,6 +122,5 @@ def publish(path: Path, title: str | None = None, description: str = "") -> dict
 
 
 if __name__ == "__main__":
-    import urllib.parse  # noqa: F401  (used above; imported here for CLI clarity)
     res = publish(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else None)
     print("uploaded:", res)

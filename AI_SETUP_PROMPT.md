@@ -27,7 +27,7 @@ Holy Trinity Reformed Church (HTRC) records its Sunday service in Audacity. Each
 | Input | Where | Notes |
 |---|---|---|
 | Announcement email | Gmail, from `pastorrice@holytrinityrc.com`, subject `HTRC Weekly Email and M.D.YY Bulletin`, sent ~Friday | Contains a "Sunday Sermon" section and a bulletin PDF attachment |
-| Recording | Audacity project `.aup3` (or exported WAV/FLAC), uploaded to the Google Drive folder **Sermons** | `.aup3` is not audio; `aup3.py` reads its SQLite sample blocks directly |
+| Recording | Audacity project `.aup3` (or exported WAV/FLAC), uploaded to the Google Drive folder **Sermons** | `.aup3` is not audio; `aup3.py` reads its SQLite sample blocks directly, using the project's real sample rate. It **refuses edited projects** (cuts, offsets, extra clips) with a clear error; for those, export WAV from Audacity instead |
 
 ### Reading the email
 - **Preacher:** almost always "Pastor Rice" (Pastor Robert "Rob" Rice). Use the name as written if someone else preaches.
@@ -42,7 +42,7 @@ Title:       {Preacher} on {Sermon text} - {Lectionary day} A.D. {Year}
 Description: {Preacher} preaching on {text}.
              Pastor Rice preaching on Numbers chapter 16 & 17.
 ```
-Add the word "chapter" only for whole-chapter references; leave verse ranges alone ("Hebrews 12:1-24"). Templates are in `config.py`; logic is in `metadata.py`.
+Optional `date: YYYY-MM-DD` in `sermon_info.txt` sets the episode date (noon local time). The Artist is set from `ARTIST` in `config.py` (`HTRC`). Add the word "chapter" only for whole-chapter references; leave verse ranges alone ("Hebrews 12:1-24"). Templates are in `config.py`; logic is in `metadata.py`.
 
 ## 4. Where the sermon starts and ends
 

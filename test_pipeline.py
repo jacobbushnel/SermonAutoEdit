@@ -8,13 +8,13 @@ watch, out = tmp / "watch", tmp / "out"
 watch.mkdir()
 for f in here.glob("*.py"):
     if f.name != "test_pipeline.py":
-        (watch / f.name).write_text(f.read_text())
-cfg = (watch / "config.py").read_text()
+        (watch / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+cfg = (watch / "config.py").read_text(encoding="utf-8")
 cfg = cfg.replace("Path.home() / \"SermonsReady\"", f"Path({str(out)!r})")
 cfg = cfg.replace("STABLE_SECONDS = 20", "STABLE_SECONDS = 3").replace("POLL_SECONDS = 5", "POLL_SECONDS = 1")
 cfg = cfg.replace('OUTPUT_FORMAT = "m4a"', 'OUTPUT_FORMAT = "wav"')
 cfg = cfg.replace("PUBLISH = True", "PUBLISH = False")
-(watch / "config.py").write_text(cfg)
+(watch / "config.py").write_text(cfg, encoding="utf-8")
 (watch / "detect.py").write_text("def find_sermon_bounds(a, d):\n    return 0.0, d\n")  # stub: pipeline test only
 
 proc = subprocess.Popen([sys.executable, "sermon_autoedit.py"], cwd=watch)

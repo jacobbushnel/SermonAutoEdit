@@ -1,4 +1,4 @@
-"""Find where the sermon starts and ends.  <-- the tricky part, to be built.
+"""Find where the sermon starts and ends (transcript-based; see bounds_from_words).
 
 find_sermon_bounds() is the only thing the rest of the pipeline cares about.
 Transcribe() saves word-level timestamps to <audio>.words.json so you can
@@ -16,14 +16,14 @@ def transcribe(audio: Path) -> list[dict]:
     """Return [{'word','start','end'}, ...]; cached in a .words.json sidecar."""
     cache = audio.with_suffix(audio.suffix + ".words.json")
     if cache.exists():
-        return json.loads(cache.read_text())
+        return json.loads(cache.read_text(encoding="utf-8"))
     from faster_whisper import WhisperModel  # lazy: only needed here
     model = WhisperModel(config.WHISPER_MODEL, compute_type="int8")
     segments, _ = model.transcribe(str(audio), word_timestamps=True,
                                        initial_prompt=config.WHISPER_PROMPT or None)
     words = [{"word": w.word.strip(), "start": w.start, "end": w.end}
              for seg in segments for w in seg.words]
-    cache.write_text(json.dumps(words))
+    cache.write_text(json.dumps(words), encoding="utf-8")
     return words
 
 

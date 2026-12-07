@@ -4,13 +4,14 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 import config, publish
 
-calls = []
+calls, bodies = [], []
 state = {"polls": 0, "fail_put": False}
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def _do(self):
         n = int(self.headers.get("Content-Length") or 0); body = self.rfile.read(n)
         calls.append((self.command, self.path, self.headers.get("Authorization"), len(body)))
+        if body[:1] == b"{": bodies.append(json.loads(body))
         out = {}
         if self.command == "GET":
             state["polls"] += 1; out = {"id": 42, "duration": -1 if state["polls"] < 2 else 1236}
@@ -30,11 +31,13 @@ os.environ.update(BUZZSPROUT_API_TOKEN="tok", BUZZSPROUT_PODCAST_ID="7",
                   BUZZSPROUT_BASE=f"http://127.0.0.1:{srv.server_port}")
 publish.LEDGER = Path(tempfile.mkdtemp()) / "published.json"
 f = Path(tempfile.mkdtemp()) / "Test Sermon.m4a"; f.write_bytes(b"x" * 1234)
-print(publish.publish(f))
+print(publish.publish(f, "T", "D", "2026-11-08T12:00:00-05:00"))
 for c in calls: print(c)
 assert [c[0] for c in calls] == ["POST", "POST", "PUT", "POST"], calls
 assert calls[2][2] is None and calls[2][3] == 1234          # storage PUT: no auth, exact bytes
 assert calls[0][2] == "Token token=tok"
+assert bodies[0]["artist"] == config.ARTIST == "HTRC" and bodies[0]["private"] is True
+assert bodies[0]["published_at"] == "2026-11-08T12:00:00-05:00"
 assert calls[3][1].endswith("/uploads/up%2F1/complete")
 try: publish.publish(f); raise SystemExit("duplicate not blocked")
 except RuntimeError as e: print("duplicate blocked:", e)
